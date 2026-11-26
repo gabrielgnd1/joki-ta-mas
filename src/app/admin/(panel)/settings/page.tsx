@@ -55,6 +55,20 @@ export default async function AdminSettingsPage() {
               Tampil sebagai baris di atas form order pada halaman utama.
             </p>
           </div>
+          <div className="mt-4">
+            <label className="label" htmlFor="event_success_note">
+              Pesan setelah pesanan dibuat (QRIS)
+            </label>
+            <textarea
+              id="event_success_note"
+              name="event_success_note"
+              defaultValue={settings.event_success_note || ""}
+              className="input min-h-20"
+            />
+            <p className="hint">
+              Muncul di layar sukses, di bawah gambar QRIS.
+            </p>
+          </div>
         </div>
 
         <div className="card p-5">

@@ -39,8 +39,8 @@ export async function updateOrderStatusAction(formData: FormData) {
     });
   }
 
-  revalidatePath("/admin");
-  revalidatePath(`/admin/orders/${id}`);
+  revalidatePath("/admin/joki");
+  revalidatePath(`/admin/joki/${id}`);
 }
 
 export async function saveOrderNoteAction(formData: FormData) {
@@ -58,7 +58,7 @@ export async function saveOrderNoteAction(formData: FormData) {
     args: [note, new Date().toISOString(), id],
   });
 
-  revalidatePath(`/admin/orders/${id}`);
+  revalidatePath(`/admin/joki/${id}`);
 }
 
 export async function saveSettingsAction(formData: FormData) {
@@ -71,6 +71,7 @@ export async function saveSettingsAction(formData: FormData) {
     "wa_number_2",
     "x_username",
     "announcement",
+    "event_success_note",
   ];
 
   const values: Record<string, string> = {};
@@ -217,4 +218,141 @@ export async function resetPasswordAction(formData: FormData) {
     args: [id],
   });
   revalidatePath("/admin/team");
+}
+
+/* ------------------------------------------------------------------
+   V3 — event tiket konser
+   ------------------------------------------------------------------ */
+
+export async function saveEventAction(formData: FormData) {
+  await requireAdmin();
+
+  const id = Number(formData.get("eventId"));
+  const name = String(formData.get("name") || "").trim().slice(0, 160);
+  const venue = String(formData.get("venue") || "").trim().slice(0, 160);
+  const showAt = String(formData.get("show_at") || "").trim();
+  const maxTickets = Number(formData.get("max_tickets") || 4);
+
+  if (!Number.isInteger(id) || id <= 0 || !name) {
+    redirect("/admin/event?error=invalid");
+  }
+  if (
+    !Number.isInteger(maxTickets) ||
+    maxTickets < 1 ||
+    maxTickets > 4
+  ) {
+    redirect("/admin/event?error=invalid");
+  }
+
+  // simpan sebagai WIB (+07:00) supaya tampilan tidak bergeser
+  const iso =
+    showAt && showAt.length >= 16
+      ? `${showAt.slice(0, 16)}:00+07:00`
+      : "";
+
+  const db = await getDb();
+  await db.execute({
+    sql: "UPDATE events SET name = ?, venue = ?, show_at = ?, max_tickets = ? WHERE id = ?",
+    args: [name, venue, iso, maxTickets, id],
+  });
+
+  revalidatePath("/admin/event");
+  revalidatePath("/");
+  redirect("/admin/event?saved=1");
+}
+
+export async function saveEventSectionsAction(formData: FormData) {
+  await requireAdmin();
+
+  type Draft = { price?: number; fee?: number; open?: number };
+  const drafts = new Map<number, Draft>();
+
+  for (const [key, value] of formData.entries()) {
+    const match = /^(price|fee|open):(\d+)$/.exec(key);
+    if (!match) continue;
+    const id = Number(match[2]);
+    const draft = drafts.get(id) ?? { open: 0 };
+
+    if (match[1] === "open") {
+      draft.open = 1;
+    } else {
+      const amount = Number(value);
+      if (
+        value === "" ||
+        !Number.isInteger(amount) ||
+        amount < 0 ||
+        amount > 20_000_000
+      ) {
+        redirect("/admin/event?error=invalid");
+      }
+      if (match[1] === "price") draft.price = amount;
+      else draft.fee = amount;
+    }
+    drafts.set(id, draft);
+  }
+
+  if (drafts.size === 0) redirect("/admin/event?error=invalid");
+
+  const statements: Array<{ sql: string; args: Array<number> }> = [];
+  for (const [id, draft] of drafts) {
+    if (draft.price === undefined || draft.fee === undefined) {
+      redirect("/admin/event?error=invalid");
+    }
+    statements.push({
+      sql: "UPDATE sections SET price = ?, joki_fee = ?, is_open = ? WHERE id = ?",
+      args: [draft.price, draft.fee, draft.open ?? 0, id],
+    });
+  }
+
+  const db = await getDb();
+  await db.batch(statements, "write");
+
+  revalidatePath("/admin/event");
+  revalidatePath("/");
+  redirect("/admin/event?saved=1");
+}
+
+export async function updateEventOrderStatusAction(formData: FormData) {
+  const user = await requireUser();
+  const id = Number(formData.get("id"));
+  const status = String(formData.get("status")) as OrderStatus;
+
+  if (!Number.isInteger(id) || id <= 0) return;
+  if (!ALLOWED_STATUS.includes(status)) return;
+
+  const db = await getDb();
+  const now = new Date().toISOString();
+
+  if (status === "verified") {
+    await db.execute({
+      sql: "UPDATE orders SET status = ?, verified_by = ?, verified_at = ?, updated_at = ? WHERE id = ?",
+      args: [status, user.name, now, now, id],
+    });
+  } else {
+    await db.execute({
+      sql: "UPDATE orders SET status = ?, updated_at = ? WHERE id = ?",
+      args: [status, now, id],
+    });
+  }
+
+  revalidatePath("/admin");
+  revalidatePath(`/admin/tiket/${id}`);
+}
+
+export async function saveEventOrderNoteAction(formData: FormData) {
+  await requireUser();
+  const id = Number(formData.get("id"));
+  const note = String(formData.get("internal_note") || "")
+    .trim()
+    .slice(0, 2000);
+
+  if (!Number.isInteger(id) || id <= 0) return;
+
+  const db = await getDb();
+  await db.execute({
+    sql: "UPDATE orders SET internal_note = ?, updated_at = ? WHERE id = ?",
+    args: [note, new Date().toISOString(), id],
+  });
+
+  revalidatePath(`/admin/tiket/${id}`);
 }

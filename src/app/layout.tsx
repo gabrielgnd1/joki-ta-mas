@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Form Order Joki Tiket — 2S & MnG",
+  title: "Tiket EXO-KASE Fancon Tour SILENT CITY in JAKARTA",
   description:
-    "Form order jasa joki tiket 2-Shot (2S) dan Meet & Greet (MnG). Pilih member, lengkapi data akun JKT48, lalu kirim pesanan via WhatsApp.",
+    "Pesan tiket EXO-KASE Fancon Tour SILENT CITY in JAKARTA — 30 Januari 2027, Beach City International Stadium. Pilih kategori, bayar QRIS, verifikasi via WhatsApp.",
 };
 
 export default function RootLayout({

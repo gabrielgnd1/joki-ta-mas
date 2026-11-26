@@ -27,10 +27,10 @@ export function randomToken(bytes = 32): string {
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-export function generateOrderCode(): string {
+export function generateOrderCode(prefix = "JTM"): string {
   let out = "";
   for (let i = 0; i < 6; i++) {
     out += CODE_ALPHABET[crypto.randomInt(0, CODE_ALPHABET.length)];
   }
-  return `JTM-${out}`;
+  return `${prefix}-${out}`;
 }

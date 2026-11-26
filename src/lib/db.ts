@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS sections (
   event_id INTEGER NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   code TEXT NOT NULL,
   price INTEGER NOT NULL,
+  joki_fee INTEGER NOT NULL DEFAULT 0,
   is_open INTEGER NOT NULL DEFAULT 1,
   sort INTEGER NOT NULL DEFAULT 0,
   UNIQUE(event_id, code)
@@ -53,6 +54,8 @@ CREATE TABLE IF NOT EXISTS orders (
   section_code TEXT NOT NULL,
   section_price INTEGER NOT NULL,
   qty INTEGER NOT NULL,
+  ticket_subtotal INTEGER NOT NULL DEFAULT 0,
+  joki_fee INTEGER NOT NULL DEFAULT 0,
   total INTEGER NOT NULL,
   backup_sections TEXT NOT NULL DEFAULT '[]',
   full_name TEXT NOT NULL,
@@ -137,6 +140,8 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   ticket_ofc_enabled: "1",
   ticket_general_enabled: "1",
   announcement: "",
+  event_success_note:
+    "Terima kasih sudah memesan! Selesaikan pembayaran QRIS, lalu kirim bukti transfer ke WhatsApp admin agar pesanan segera diverifikasi.",
 };
 
 type GlobalDb = typeof globalThis & {
@@ -158,6 +163,43 @@ const MEMBER_RENAMES: Array<{ team: string; from: string; to: string }> = [
     to: "Nayla Kawaii Katanya Sayang gndsparkling",
   },
 ];
+
+/**
+ * V3: event yang tampil di halaman utama dan di panel admin.
+ * Diubah lewat /admin/event (nama, venue, tanggal, maksimal tiket).
+ */
+const ACTIVE_EVENT = {
+  name: "EXO-KASE Fancon Tour SILENT CITY in JAKARTA",
+  venue: "Beach City International Stadium, Jakarta",
+  showAt: "2027-01-30T19:00:00+07:00",
+  maxTickets: 4,
+};
+
+/**
+ * Kategori tiket + fee joki awal. `price` = harga tiket resmi,
+ * `fee` = biaya jasa yang ditagih terpisah. Keduanya bisa diedit admin.
+ */
+const EVENT_SECTIONS: Array<[string, number, number]> = [
+  ["VIP", 3_200_000, 100_000],
+  ["CAT 1", 2_900_000, 100_000],
+  ["CAT 2", 2_300_000, 100_000],
+  ["CAT 3", 2_000_000, 100_000],
+  ["CAT 4", 1_500_000, 100_000],
+  ["CAT 5", 1_200_000, 100_000],
+];
+
+/** Tambah kolom ke tabel lama tanpa menghapus data (migrasi v1/v2 → v3). */
+async function ensureColumn(
+  client: Client,
+  table: string,
+  column: string,
+  ddl: string,
+): Promise<void> {
+  const info = await client.execute(`PRAGMA table_info(${table})`);
+  const exists = info.rows.some((row) => String(row.name) === column);
+  if (!exists) await client.execute(`ALTER TABLE ${table} ADD COLUMN ${ddl}`);
+}
+
 
 function now(): string {
   return new Date().toISOString();
@@ -236,11 +278,29 @@ async function seed(client: Client): Promise<void> {
     await client.batch(memberStatements, "write");
   }
 
+  await ensureColumn(
+    client,
+    "sections",
+    "joki_fee",
+    "joki_fee INTEGER NOT NULL DEFAULT 0",
+  );
+  await ensureColumn(
+    client,
+    "orders",
+    "ticket_subtotal",
+    "ticket_subtotal INTEGER NOT NULL DEFAULT 0",
+  );
+  await ensureColumn(
+    client,
+    "orders",
+    "joki_fee",
+    "joki_fee INTEGER NOT NULL DEFAULT 0",
+  );
+
   const countsResult = await client.execute(
-    "SELECT (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM events) AS events",
+    "SELECT (SELECT COUNT(*) FROM users) AS users",
   );
   const userCount = Number(countsResult.rows[0]?.users ?? 0);
-  const eventCount = Number(countsResult.rows[0]?.events ?? 0);
 
   if (userCount === 0) {
     const email = process.env.ADMIN_EMAIL || "admin@jokitamas.local";
@@ -252,36 +312,37 @@ async function seed(client: Client): Promise<void> {
     });
   }
 
-  if (eventCount === 0) {
-    const eventResult = await client.execute({
-      sql: "INSERT INTO events (name, venue, show_at, is_active, max_tickets, created_at) VALUES (?, ?, ?, 1, 4, ?)",
+  // V3: event SILENT CITY jadi event aktif. Event lama (v1) dinonaktifkan
+  // sekali saja; admin tetap bisa mengaktifkannya lagi lewat /admin/event.
+  const existingEvent = await client.execute({
+    sql: "SELECT id FROM events WHERE name = ? LIMIT 1",
+    args: [ACTIVE_EVENT.name],
+  });
+  let eventId = Number(existingEvent.rows[0]?.id ?? 0);
+
+  if (!eventId) {
+    await client.execute("UPDATE events SET is_active = 0");
+    const inserted = await client.execute({
+      sql: "INSERT INTO events (name, venue, show_at, is_active, max_tickets, created_at) VALUES (?, ?, ?, 1, ?, ?)",
       args: [
-        "AYO SENYUMLAH | JKT48 15th Anniversary Concert",
-        "Surabaya",
-        "2026-12-19T18:30:00+07:00",
+        ACTIVE_EVENT.name,
+        ACTIVE_EVENT.venue,
+        ACTIVE_EVENT.showAt,
+        ACTIVE_EVENT.maxTickets,
         now(),
       ],
     });
-    const eventId = Number(eventResult.lastInsertRowid);
-
-    const sections: Array<[string, number, number]> = [
-      ["CAT 1", 400000, 0],
-      ["CAT 2", 350000, 1],
-      ["CAT 3", 320000, 1],
-      ["CAT 4", 300000, 1],
-      ["CAT 5", 250000, 1],
-      ["CAT 6", 220000, 1],
-      ["CAT 7", 200000, 1],
-    ];
-
-    await client.batch(
-      sections.map(([code, price, isOpen], index) => ({
-        sql: "INSERT INTO sections (event_id, code, price, is_open, sort) VALUES (?, ?, ?, ?, ?)",
-        args: [eventId, code, price, isOpen, index],
-      })),
-      "write",
-    );
+    eventId = Number(inserted.lastInsertRowid);
   }
+
+  // INSERT OR IGNORE: harga/fee yang sudah diedit admin tidak ditimpa.
+  await client.batch(
+    EVENT_SECTIONS.map(([code, price, fee], index) => ({
+      sql: "INSERT OR IGNORE INTO sections (event_id, code, price, joki_fee, is_open, sort) VALUES (?, ?, ?, ?, 1, ?)",
+      args: [eventId, code, price, fee, index],
+    })),
+    "write",
+  );
 }
 
 async function init(): Promise<void> {

@@ -17,7 +17,7 @@ function PendingSpinner() {
 
 function isLinkActive(pathname: string, href: string): boolean {
   return href === "/admin"
-    ? pathname === "/admin" || pathname.startsWith("/admin/orders")
+    ? pathname === "/admin" || pathname.startsWith("/admin/tiket")
     : pathname.startsWith(href);
 }
 
@@ -31,7 +31,9 @@ export function AdminNav({ isAdmin }: { isAdmin: boolean }) {
   }, [pathname]);
 
   const links = [
-    { href: "/admin", label: "Pesanan", icon: "📋" },
+    { href: "/admin", label: "Tiket", icon: "🎫" },
+    { href: "/admin/joki", label: "Joki 2S/MnG", icon: "🎤" },
+    { href: "/admin/event", label: "Event", icon: "🗺️", adminOnly: true },
     { href: "/admin/katalog", label: "Katalog", icon: "🧮", adminOnly: true },
     { href: "/admin/settings", label: "Pengaturan", icon: "⚙️", adminOnly: true },
     { href: "/admin/team", label: "Tim", icon: "👥", adminOnly: true },

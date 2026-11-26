@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
-import { getServiceStats, listServiceOrders } from "@/lib/service-orders";
+import { getEventStats, listEventOrders } from "@/lib/event";
 import { formatRupiah, timeAgo, formatDateTime } from "@/lib/format";
 import { StatusBadge } from "@/components/status-badge";
-import { parseOrderItems, STATUS_LABEL, type OrderStatus } from "@/lib/types";
+import { STATUS_LABEL, type OrderStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +21,7 @@ const CARDS = [
   { key: "tickets", label: "Total Tiket", tone: "text-rose-600", bar: "bg-rose-400" },
 ] as const;
 
-export default async function AdminOrdersPage({
+export default async function AdminTicketsPage({
   searchParams,
 }: {
   searchParams: SearchParams;
@@ -33,8 +33,8 @@ export default async function AdminOrdersPage({
     (Array.isArray(params.status) ? params.status[0] : params.status) || "all";
 
   const [stats, orders] = await Promise.all([
-    getServiceStats(),
-    listServiceOrders({ q, status }),
+    getEventStats(),
+    listEventOrders({ q, status }),
   ]);
 
   const statValues: Record<string, string> = {
@@ -51,11 +51,11 @@ export default async function AdminOrdersPage({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
-            Pesanan Masuk
+            Pesanan Tiket
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Pesanan dari form 2S / MnG. Kode pesanan dipakai untuk mencocokkan
-            chat WhatsApp pemesan.
+            Pesanan dari halaman EXO-KASE Silent City. Cocokkan kode pesanan
+            dengan chat WhatsApp pemesan.
           </p>
         </div>
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm">
@@ -92,7 +92,7 @@ export default async function AdminOrdersPage({
         <input
           name="q"
           defaultValue={q}
-          placeholder="Cari kode, nama, email, atau nama member..."
+          placeholder="Cari kode, nama, NIK, email, atau WhatsApp..."
           className="input flex-1"
         />
         <select name="status" defaultValue={status} className="input sm:max-w-48">
@@ -118,7 +118,7 @@ export default async function AdminOrdersPage({
               <tr className="border-b border-slate-200 bg-slate-50 text-left text-[10px] font-bold tracking-wider text-slate-500 uppercase">
                 <th className="px-4 py-3">Kode</th>
                 <th className="px-4 py-3">Pemesan</th>
-                <th className="px-4 py-3">Layanan</th>
+                <th className="px-4 py-3">Kategori</th>
                 <th className="px-4 py-3">Total</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Dibuat</th>
@@ -126,83 +126,57 @@ export default async function AdminOrdersPage({
               </tr>
             </thead>
             <tbody>
-              {orders.map((order) => {
-                const items = parseOrderItems(order.items);
-                const types = order.service_types.split("+").filter(Boolean);
-                return (
-                  <tr
-                    key={order.id}
-                    className="border-b border-slate-100 last:border-0 hover:bg-slate-50"
-                  >
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/admin/orders/${order.id}`}
-                        className="font-mono text-xs font-bold text-rose-700 hover:underline"
-                      >
-                        {order.code}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">
-                        {order.customer_name}
-                      </div>
-                      <div className="text-xs text-slate-400">
-                        {order.account_type} · {order.jkt_email}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {types.map((type) => (
-                          <span
-                            key={type}
-                            className={[
-                              "badge border",
-                              type === "MnG"
-                                ? "border-blue-200 bg-blue-50 text-blue-700"
-                                : "border-rose-200 bg-rose-50 text-rose-700",
-                            ].join(" ")}
-                          >
-                            {type}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="mt-1 text-xs text-slate-400">
-                        {order.item_count} item · {order.ticket_count} tiket
-                        {items.length > 0 && (
-                          <>
-                            {" · "}
-                            {items
-                              .slice(0, 2)
-                              .map((item) => item.nickname)
-                              .join(", ")}
-                            {items.length > 2 ? ", ..." : ""}
-                          </>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">
-                      {formatRupiah(order.total)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <StatusBadge status={order.status} />
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500">
-                      <div>{timeAgo(order.created_at)}</div>
-                      <div className="text-slate-400">
-                        {formatDateTime(order.created_at)}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/admin/orders/${order.id}`}
-                        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
-                      >
-                        Detail
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
+              {orders.map((order) => (
+                <tr
+                  key={order.id}
+                  className="border-b border-slate-100 last:border-0 hover:bg-slate-50"
+                >
+                  <td className="px-4 py-3">
+                    <Link
+                      href={`/admin/tiket/${order.id}`}
+                      className="font-mono text-xs font-bold text-rose-700 hover:underline"
+                    >
+                      {order.code}
+                    </Link>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="font-medium text-slate-900">
+                      {order.full_name}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {order.whatsapp} · {order.email}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="badge border border-rose-200 bg-rose-50 text-rose-700">
+                      {order.section_code}
+                    </span>
+                    <div className="mt-1 text-xs text-slate-400">
+                      {order.qty} tiket
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-slate-900">
+                    {formatRupiah(order.total)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <StatusBadge status={order.status} />
+                  </td>
+                  <td className="px-4 py-3 text-xs text-slate-500">
+                    <div>{timeAgo(order.created_at)}</div>
+                    <div className="text-slate-400">
+                      {formatDateTime(order.created_at)}
+                    </div>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <Link
+                      href={`/admin/tiket/${order.id}`}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      Detail
+                    </Link>
+                  </td>
+                </tr>
+              ))}
               {orders.length === 0 && (
                 <tr>
                   <td

@@ -23,6 +23,30 @@ export const jokiOrderInputSchema = z.object({
 
 export type JokiOrderInput = z.infer<typeof jokiOrderInputSchema>;
 
+/** Input form tiket konser (v3). Harga & fee dihitung di server. */
+export const eventOrderInputSchema = z.object({
+  sectionCode: z.string().trim().min(1).max(20),
+  qty: z.coerce.number().int().min(1).max(4),
+  fullName: z.string().trim().min(3, "Nama minimal 3 karakter.").max(120),
+  nik: z
+    .string()
+    .trim()
+    .regex(/^\d{16}$/, "NIK harus 16 digit angka."),
+  email: z.string().trim().email("Email tidak valid.").max(160),
+  whatsapp: z
+    .string()
+    .trim()
+    .transform((value) => value.replace(/[^0-9]/g, ""))
+    .refine((value) => value.length >= 9 && value.length <= 15, {
+      message: "Nomor WhatsApp tidak valid.",
+    }),
+  xUsername: z.string().trim().max(40).default(""),
+  note: z.string().trim().max(300).default(""),
+  website: z.string().max(0).optional().default(""),
+});
+
+export type EventOrderInput = z.infer<typeof eventOrderInputSchema>;
+
 export const loginSchema = z.object({
   email: z.string().trim().email(),
   password: z.string().min(1).max(200),
