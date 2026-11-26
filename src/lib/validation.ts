@@ -32,6 +32,20 @@ export const eventOrderInputSchema = z.object({
     .string()
     .trim()
     .regex(/^\d{16}$/, "NIK harus 16 digit angka."),
+  gender: z.enum(["Laki-laki", "Perempuan"], {
+    message: "Pilih jenis kelamin.",
+  }),
+  birthDate: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal lahir tidak valid.")
+    .refine((value) => {
+      const date = new Date(`${value}T00:00:00Z`);
+      if (Number.isNaN(date.getTime())) return false;
+      // tolak tanggal yang tidak ada (mis. 2025-02-30) dan tanggal masa depan
+      if (date.toISOString().slice(0, 10) !== value) return false;
+      return date.getTime() <= Date.now();
+    }, "Tanggal lahir tidak valid."),
   email: z.string().trim().email("Email tidak valid.").max(160),
   whatsapp: z
     .string()

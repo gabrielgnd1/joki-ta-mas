@@ -1,4 +1,4 @@
-import { formatRupiah } from "./format";
+import { formatRupiah, formatDate } from "./format";
 
 /**
  * Pesan WhatsApp untuk pesanan tiket v3. Memakai nilai hasil hitung server
@@ -16,6 +16,8 @@ export function buildEventOrderWhatsAppUrl({
   total,
   fullName,
   nik,
+  gender,
+  birthDate,
   email,
   whatsapp,
   xUsername,
@@ -32,6 +34,8 @@ export function buildEventOrderWhatsAppUrl({
   total: number;
   fullName: string;
   nik: string;
+  gender: string;
+  birthDate: string;
   email: string;
   whatsapp: string;
   xUsername: string;
@@ -52,6 +56,8 @@ export function buildEventOrderWhatsAppUrl({
     "*Data Pemesan*",
     `Nama: ${fullName}`,
     `NIK: ${nik}`,
+    `Tanggal lahir: ${formatDate(birthDate)}`,
+    `Jenis kelamin: ${gender}`,
     `Email: ${email}`,
     `WhatsApp: ${whatsapp}`,
     xUsername ? `X: @${xUsername.replace(/^@+/, "")}` : null,

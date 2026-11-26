@@ -214,7 +214,7 @@ export async function createEventOrder(input: EventOrderInput): Promise<{
     qty, ticket_subtotal, joki_fee, total, backup_sections,
     full_name, x_username, email, whatsapp, nik, gender, birth_date,
     payment_method, note, status, created_at, updated_at
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, '', '', 'QRIS', ?, 'pending', ?, ?)`;
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '[]', ?, ?, ?, ?, ?, ?, ?, 'QRIS', ?, 'pending', ?, ?)`;
 
   const db = await getDb();
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -239,6 +239,8 @@ export async function createEventOrder(input: EventOrderInput): Promise<{
           input.email,
           input.whatsapp,
           input.nik,
+          input.gender,
+          input.birthDate,
           input.note,
           now,
           now,

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { getEventOrderById } from "@/lib/event";
-import { formatDateTime, formatRupiah } from "@/lib/format";
+import { formatDate, formatDateTime, formatRupiah } from "@/lib/format";
 import { StatusBadge } from "@/components/status-badge";
 import {
   saveEventOrderNoteAction,
@@ -89,6 +89,11 @@ export default async function TicketDetailPage({
             <div className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
               <Field label="Nama Lengkap" value={order.full_name} />
               <Field label="NIK" value={order.nik} mono />
+              <Field label="Jenis Kelamin" value={order.gender || "-"} />
+              <Field
+                label="Tanggal Lahir"
+                value={order.birth_date ? formatDate(order.birth_date) : "-"}
+              />
               <Field label="Email" value={order.email} mono />
               <Field label="WhatsApp" value={order.whatsapp} mono />
               <Field

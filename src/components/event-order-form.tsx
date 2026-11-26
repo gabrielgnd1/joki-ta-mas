@@ -94,6 +94,8 @@ export function EventOrderForm({
 
   const [fullName, setFullName] = useState("");
   const [nik, setNik] = useState("");
+  const [gender, setGender] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [email, setEmail] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [xUsername, setXUsername] = useState("");
@@ -147,6 +149,14 @@ export function EventOrderForm({
       setFormError("NIK harus 16 digit angka.");
       return;
     }
+    if (!birthDate) {
+      setFormError("Tanggal lahir wajib diisi.");
+      return;
+    }
+    if (!gender) {
+      setFormError("Pilih jenis kelamin.");
+      return;
+    }
     if (!email.trim()) {
       setFormError("Email wajib diisi.");
       return;
@@ -168,6 +178,8 @@ export function EventOrderForm({
           qty: safeQty,
           fullName: fullName.trim(),
           nik: nik.trim(),
+          gender,
+          birthDate,
           email: email.trim(),
           whatsapp: whatsapp.trim(),
           xUsername: xUsername.trim().replace(/^@+/, ""),
@@ -207,6 +219,8 @@ export function EventOrderForm({
         total: data.total ?? grandTotal,
         fullName: fullName.trim(),
         nik: nik.trim(),
+        gender,
+        birthDate,
         email: email.trim(),
         whatsapp: whatsapp.trim(),
         xUsername: xUsername.trim().replace(/^@+/, ""),
@@ -240,6 +254,8 @@ export function EventOrderForm({
     setSuccess(null);
     setFullName("");
     setNik("");
+    setGender("");
+    setBirthDate("");
     setEmail("");
     setWhatsapp("");
     setXUsername("");
@@ -603,6 +619,40 @@ export function EventOrderForm({
                       autoComplete="tel"
                       required
                     />
+                  </div>
+                </div>
+
+                <div className="sc-field-2">
+                  <div className="sc-field">
+                    <label className="sc-label" htmlFor="sc-birth">
+                      Tanggal lahir
+                    </label>
+                    <input
+                      id="sc-birth"
+                      type="date"
+                      className="sc-input"
+                      value={birthDate}
+                      onChange={(e) => setBirthDate(e.target.value)}
+                      max={new Date().toISOString().slice(0, 10)}
+                      autoComplete="bday"
+                      required
+                    />
+                  </div>
+                  <div className="sc-field">
+                    <label className="sc-label" htmlFor="sc-gender">
+                      Jenis kelamin
+                    </label>
+                    <select
+                      id="sc-gender"
+                      className="sc-input"
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      required
+                    >
+                      <option value="">Pilih jenis kelamin</option>
+                      <option value="Laki-laki">Laki-laki</option>
+                      <option value="Perempuan">Perempuan</option>
+                    </select>
                   </div>
                 </div>
 

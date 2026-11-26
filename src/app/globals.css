@@ -1151,6 +1151,15 @@
   color: #64797e;
 }
 
+.sc-input {
+  color-scheme: dark;
+}
+
+.sc-input option {
+  background: #0d2a30;
+  color: #fff;
+}
+
 .sc-input:focus {
   border-color: var(--sc-orange);
 }
